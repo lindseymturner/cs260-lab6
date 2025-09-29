@@ -5,7 +5,6 @@ Date: 10/17/21
 """
 
 # python imports
-import argparse
 import sys
 
 # my file imports
@@ -24,14 +23,8 @@ def main():
 ################################################################################
 
 def parse_args():
-    """Parse command line arguments (train and test arff files)."""
-    parser = argparse.ArgumentParser(description='run decision tree method')
-
-    parser.add_argument('train_filename', help='path to train arff file')
-
-    args = parser.parse_args()
-
-    return args
+    # TODO complete similar to previous labs
+    pass
 
 def read_arff(filename):
     """
