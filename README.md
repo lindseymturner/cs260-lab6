@@ -1,6 +1,8 @@
 ## CS260 Lab 6: Information Theory
 
-Name:
+Name 1:
+
+Name 2 (optional):
 
 Number of Late Days Using for this lab:
 
@@ -8,7 +10,7 @@ Number of Late Days Using for this lab:
 
 ### Analysis
 
-1. For your Shannon code based on the vaccine Twitter data, what is the average number of bits needed to send one character?
+1. For your Shannon code based on the vaccine Twitter data, what is the average number of bits needed to send one character? Is this higher or lower than you expected?
 
 2. For Part 2, was the feature selected by information gain ever different from the feature selected by classification accuracy? Explain your results for each of the 4 datasets.
 
