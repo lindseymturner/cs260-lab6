@@ -4,10 +4,8 @@ Author: Lindsey Turner
 Date: 10/22/25
 """
 
-from __future__ import annotations
-from math import ceil, log2
-from fractions import Fraction
-from typing import Dict, Iterable, List
+import math
+from typing import Dict, Tuple
 
 ################################################################################
 # CLASSES
@@ -36,7 +34,7 @@ class Shannon:
 
         pass
 
-    def encode(orig_string: str) -> str:
+    def encode(text: str, enc: Dict[str, str]) -> str:
         '''
         take in a string of characters and return a string of 0's and 1's
         Idea:  Use fewer bits to encode values that appear more often
@@ -55,31 +53,123 @@ class Shannon:
        a new sequence (index 1 more than the end of the previous code).
         '''
 
-        # find probability of each character in the string
 
-        prob = 0.1
+        out_bits = []
+        for ch in text:
+            if ch not in enc:
+                raise KeyError(f"Character {ch!r} not in codebook.")
+            out_bits.append(enc[ch])
+        return "".join(out_bits)
 
+    def decode(bits: str, dec: Dict[str, str]) -> str:
+        """
+        Two-pointer scan over the bitstring:
+        move right pointer until bits[left:right] is a code we know,
+        then output its symbol and reset left=right.
+        """
+        n = len(bits)
+        left = 0
+        out = []
+        while left < n:
+            right = left + 1
+            found = False
+            while right <= n:
+                chunk = bits[left:right]
+                if chunk in dec:
+                    out.append(dec[chunk])
+                    left = right
+                    found = True
+                    break
+                right += 1
+            if not found:
+                raise ValueError("Bitstring cannot be decoded with this codebook.")
+        return "".join(out)
+
+
+
+
+    def decimal_to_binary(prob: float) -> str:
+        '''
+        Convert a decimal probability to its binary representation. We don't need to do the encode, 
+        '''
+        integer_part = int(prob)
+        fractional_part = prob - integer_part
+        
         
         pass
 
-def decimal_to_binary(prob: float) -> str:
-    '''
-    Convert a decimal probability to its binary representation. We don't need to do the encode, 
-    '''
-    integer_part = int(prob)
-    fractional_part = prob - integer_part
     
+    def code_length(p: float) -> int:
+        '''
+        Calculate the average code length based on the character probabilities and their encodings.
+        ceil(−𝒍𝒐𝒈𝟐p)
+        '''
+        if p <= 0:
+            raise ValueError("Probabilities must be > 0.")
+        return max(0, math.ceil(-math.log2(p)))
+
+        
+
+    def frac_to_binary_prefix(x: float, L: int) -> str:
+        """
+        Column 4 → take first L bits (after '0.') of x's binary expansion.
+        Implements the multiply-by-2 method from the slide.
+        Example: x = 0.75 → steps: 0.75*2=1.5 -> '1', keep .5; .5*2=1.0 -> '1' → '11'
+        """
+        if L <= 0:
+            return ""
+        if not (0.0 <= x < 1.0):
+            # cumulative probs should be in [0,1)
+            raise ValueError("x must be in [0,1).")
+        bits = []
+        frac = x
+        for _ in range(L):
+            frac *= 2
+            if frac >= 1:
+                bits.append("1")
+                frac -= 1     # keep only the fractional part
+            else:
+                bits.append("0")
+        return "".join(bits)
     
-    pass
 
+    def char_encoding(char_probs: Dict[str, float]) -> Tuple[Dict[str, str], Dict[str, str]]:
+        """
+        Input  (column 2):  {'A': 0.25, 'B': 0.125, 'C': 0.5, 'D': 0.125}
+        Output (column 6):  ({'A':'10','B':'110','C':'0','D':'111'}, reverse_map)
 
+        Steps (matching the slide):
+        - sort chars by probability descending (ties broken by char for stability)
+        - build cumulative probability q_i (column 3)
+        - l_i = ceil(-log2 p_i) (column 5)
+        - code_i = first l_i bits of binary(q_i) after '0.' (column 6)
+        """
+        if not char_probs:
+            raise ValueError("char_probs cannot be empty")
 
-def char_encoding() -> dict:
-    '''
-    Create a dictionary mapping each character to its encoding and a reverse mapping (for decoding) .
-    '''
+        # Sort by probability (high → low), tie-breaker by char
+        items = sorted(char_probs.items(), key=lambda kv: (-kv[1], str(kv[0])))
 
-    pass
+        # Cumulative probabilities (column 3)
+        cumulative = {}
+        run = 0.0
+        for ch, p in items:
+            cumulative[ch] = run
+            run += p
+
+        # Build enc map (column 6)
+        enc: Dict[str, str] = {}
+        for ch, p in items:
+            L = code_length(p)                  # column 5
+            q = cumulative[ch]                  # column 3
+            bits = frac_to_binary_prefix(q, L)  # column 4 → keep L digits → column 6
+            enc[ch] = bits if bits else "0"     # handle p=1 case → L=0; give "0" for simplicity
+
+        # Reverse map for decoding
+        dec = {bits: ch for ch, bits in enc.items()}
+        return enc, dec
+
+    
 
 
 
